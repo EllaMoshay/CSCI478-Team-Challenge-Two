@@ -13,7 +13,7 @@ def same(x, y, i):
     return zero(x, i) + (y & 2 ** (i - 1))
 
 
-def round1_conditions(step, x, b):
+def collisions(step, x, b):
     if step == 0:  # a1
         x = same(x, b, 7)
 
