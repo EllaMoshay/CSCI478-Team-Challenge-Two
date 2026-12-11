@@ -62,6 +62,78 @@ def single_step_modification(m, a, b, c, d): # from paper
         m[i + 3] = b_phi(b, b0, c, d, a, 19)
     return m
 
+def multi_step_modification(m, a0, b0, c0, d0):
+    a_array = [19, 26, 27, 29, 32]
+    d_array = [19, 26, 27, 29]
+
+    a1 = phi_zero(a0, b0, c0, d0, m[0], 3)
+    d1 = phi_zero(d0, a1, b0, c0, m[1], 7)
+    c1 = phi_zero(c0, d1, a1, b0, m[2], 11)
+    b1 = phi_zero(b0, c1, d1, a1, m[3], 19)
+
+    a2 = phi_zero(a1, b1, c1, d1, m[4], 3)
+    d2 = phi_zero(d1, a2, b1, c1, m[5], 7)
+    c2 = phi_zero(c1, d2, a2, b1, m[6], 11)
+    b2 = phi_zero(b1, c2, d2, a2, m[7], 19)
+
+    a3 = phi_zero(a2, b2, c2, d2, m[8], 3)
+    d3 = phi_zero(d2, a3, b2, c2, m[9], 7)
+    c3 = phi_zero(c2, d3, a3, b2, m[10], 11)
+    b3 = phi_zero(b2, c3, d3, a3, m[11], 19)
+
+    a4 = phi_zero(a3, b3, c3, d3, m[12], 3)
+    d4 = phi_zero(d3, a4, b3, c3, m[13], 7)
+    c4 = phi_zero(c3, d4, a4, b3, m[14], 11)
+    b4 = phi_zero(b3, c4, d4, a4, m[15], 19)
+
+    for i in a_array:
+        a5 = phi_one(a4, b4, c4, d4, m[0], 3)
+
+        if i == 19:
+            bingo = same(a5, c4, 19)
+        elif i == 27:
+            bingo = zero(a5, 27)
+        else:
+            bingo = one(a5, i)
+
+        if a5 == bingo:
+            continue
+
+        if a5 & 2 ** (i - 1):
+            m[0] = (m[0] - 2 ** (i - 4)) % 2**32
+        else:
+            m[0] = (m[0] + 2 ** (i - 4)) % 2**32
+
+        a1 = phi_zero(a0, b0, c0, d0, m[0], 3)
+        m[1] = b_phi(d1, d0, a1, b0, c0, 7)
+        m[2] = b_phi(c1, c0, d1, a1, b0, 11)
+        m[3] = b_phi(b1, b0, c1, d1, a1, 19)
+        m[4] = b_phi(a2, a1, b1, c1, d1, 3)
+
+    for i in d_array:
+        d5 = phi_one(d4, a5, b4, c4, m[4], 5)
+
+        if i == 19:
+            bingo = same(d5, a5, 19)
+        else:
+            bingo = same(d5, b4, i)
+
+        if d5 == bingo:
+            continue
+
+        if a2 & 2 ** (i - 3):
+            m[4] = (m[4] - 2 ** (i - 6)) % 2**32
+        else:
+            m[4] = (m[4] + 2 ** (i - 6)) % 2**32
+
+        a2 = phi_zero(a1, b1, c1, d1, m[4], 3)
+        m[5] = b_phi(d2, d1, a2, b1, c1, 7)
+        m[6] = b_phi(c2, c1, d2, a2, b1, 11)
+        m[7] = b_phi(b2, b1, c2, d2, a2, 19)
+        m[8] = b_phi(a3, a2, b2, c2, d2, 3)
+
+    return m
+
 # create a hash value based on given string
 # needs to be replaced with manual calculation so that we can find a faster collision
 def get_hash(msg):
