@@ -1,6 +1,7 @@
 from Crypto.Hash import MD4  # pip install pycryptodome
 import random
 import string
+import struct
 from md4 import collisions, zero, one, same
 
 # produce two strings (any length)
@@ -182,31 +183,42 @@ def other_string(string_one=None):
 
 def main():
     # input expected: binary values (ex. 0101, 1110, etc.)
-    bits_to_match = input("Enter a 4-bit string: ")
-    loop_counter = 0
-    string_one = bits_in_string(bits_to_match)
-    hash_one = get_hash(string_one)
+    bits_to_match = input("Enter a 4-bit string: ").strip()
+    if len(bits_to_match) != 4 or any(bit not in "01" for bit in bits_to_match):
+        print("Please enter exactly four bits, using only 0 and 1.")
+        return
 
-    string_two = other_string()
+    loop_counter = 0
+
+    # Apply the first-round conditions until the modified block still has
+    # the requested prefix. The differential partner keeps word 0 unchanged.
+    while True:
+        random_block = bits_in_string(bits_to_match)
+        message_words = list(struct.unpack("<16I", random_block))
+        message_words = single_step_modification(
+            message_words,
+            0x67452301,
+            0xEFCDAB89,
+            0x98BADCFE,
+            0x10325476,
+        )
+        string_one = struct.pack("<16I", *message_words)
+        if format(string_one[0], "08b")[:4] == bits_to_match:
+            break
+        loop_counter += 1
+
+    string_two = other_string(string_one)
+    hash_one = get_hash(string_one)
     hash_two = get_hash(string_two)
 
-    # while loop below is used to make strings + hashes until a collision occurs
-    # should be replaced once we can force a collision
-    '''
-    while True:
-        string_two = other_string()
-        hash_two = get_hash(string_two)
-        if hash_one.hexdigest() == hash_two.hexdigest():
-            break
-        else:
-            loop_counter += 1
-            continue
-    '''
-    print("String one: ", string_one.hex())
-    print("Hash one: ", hash_one.hexdigest())
-    print("String two: ", string_two)
-    print("Hash two: ", hash_two.hexdigest())
-    print("Number of loops: ", loop_counter)
+    print("String one (hex):", string_one.hex())
+    print("Hash one:", hash_one.hexdigest())
+    print("String two (hex):", string_two.hex())
+    print("Hash two:", hash_two.hexdigest())
+    print("Prefix matches:", format(string_one[0], "08b")[:4] == bits_to_match)
+    print("Messages differ:", string_one != string_two)
+    print("Hashes match:", hash_one.hexdigest() == hash_two.hexdigest())
+    print("Prefix retries:", loop_counter)
 
 
 if __name__ == "__main__":
