@@ -1,11 +1,66 @@
 from Crypto.Hash import MD4  # pip install pycryptodome
 import random
 import string
+from md4 import collisions, zero, one, same
 
 # produce two strings (any length)
 # one output string has the same bits as user input bits
 # output strings need to produce the same md4 hash value
 # currently works through brute force, optimize following logic from paper
+
+def F(x, y, z): #from paper
+    return (x & y) | (~x & z)
+
+
+def G(x, y, z): #from paper
+    return (x & y) | (x & z) | (y & z)
+
+
+def H(x, y, z): #from paper
+    return x ^ y ^ z
+
+
+def phi_zero(a, b, c, d, m, s): #from paper
+    x = (a + F(b, c, d) + m) % 2**32
+    return ((x << s) | (x >> (32 - s))) % 2**32
+
+
+def phi_one(a, b, c, d, m, s): #from paper
+    x = (a + G(b, c, d) + m + 0x5A827999) % 2**32
+    return ((x << s) | (x >> (32 - s))) % 2**32
+
+
+def phi_two(a, b, c, d, m, s): #from paper
+    x = (a + H(b, c, d) + m + 0x6ED9EBA1) % 2**32
+    return ((x << s) | (x >> (32 - s))) % 2**32
+
+
+def b_phi(d1, d0, a1, b0, c0, s): #from paper
+    d1 = ((d1 >> s) | (d1 << (32 - s))) % 2**32
+    return (d1 - d0 - F(a1, b0, c0)) % 2**32
+
+def single_step_modification(m, a, b, c, d): # from paper
+    for i in range(0, 16, 4):
+        a0 = a
+        a = phi_zero(a, b, c, d, m[i], 3)
+        a = collisions(i, a, b)
+        m[i] = b_phi(a, a0, b, c, d, 3)
+
+        d0 = d
+        d = phi_zero(d, a, b, c, m[i + 1], 7)
+        d = collisions(i + 1, d, a)
+        m[i + 1] = b_phi(d, d0, a, b, c, 7)
+
+        c0 = c
+        c = phi_zero(c, d, a, b, m[i + 2], 11)
+        c = collisions(i + 2, c, d)
+        m[i + 2] = b_phi(c, c0, d, a, b, 11)
+
+        b0 = b
+        b = phi_zero(b, c, d, a, m[i + 3], 19)
+        b = collisions(i + 3, b, c)
+        m[i + 3] = b_phi(b, b0, c, d, a, 19)
+    return m
 
 # create a hash value based on given string
 # needs to be replaced with manual calculation so that we can find a faster collision
